@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#d8c6a4">
   <meta name="description" content="Paper Flight Cardboard Skies — an original browser arcade game in a handmade paper-collage style.">
-  <title>Paper Flight Cardboard Skies</title>
+  <title>Paper Flight</title>
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Paper Flight">
   <meta property="og:title" content="Paper Flight — Cardboard Skies">
@@ -201,32 +201,18 @@
       <div class="mobile-hint" data-i18n="mobileHint">Tap the screen to gain height</div>
     </section>
   </main>
-  <script src="https://gamepix.blob.core.windows.net/gpxlib/dev/gamepix.js"></script>
-  <script>
-    // VK Mini Apps: the platform passes vk_app_id in the URL. Load VK Bridge
-    // only when launched inside VK, so other platforms stay untouched.
-    (function(){
-      try{
-        var p=new URLSearchParams(location.search);
-        if(p.get('vk_app_id')){
-          document.documentElement.classList.add('vk-app');
-          var s=document.createElement('script');
-          s.src='https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js';
-          s.async=true;
-          s.onload=function(){try{window.vkBridge&&vkBridge.send('VKWebAppInit',{})}catch(e){}};
-          document.head.appendChild(s);
-        }
-      }catch(e){}
-    })();
-  </script>
+  <script src="https://bridge.playgama.com/v2/stable/playgama-bridge.js"></script>
   <script>
   (async()=>{
-    // GamePix build: platform SDK integration is inline here; the mobile
-    // build replaces window.PaperFlightGamePix via mobile-adapter.js.
+    // Playgama build: platform SDK integration is inline here; the mobile
+    // build replaces window.PaperFlightGamepix via mobile-adapter.js.
     'use strict';
     const gamePix=window.PaperFlightGamePix;
-    const gameStorage=gamePix?.storage||window.localStorage;
+    const pgBridge=window.bridge||null;
+    const PG_KEYS=['paper-flight-active-player','paper-flight-language','paper-flight-music','paper-flight-players','paper-flight-visitor-id','paper-flight-best'];
+    const gameStorage=(()=>{const base=gamePix?.storage||window.localStorage;if(!pgBridge)return base;const cache=new Map();return{getItem:k=>cache.has(k)?cache.get(k):(typeof base.getItem==='function'?base.getItem(k):null),setItem:(k,v)=>{cache.set(k,v);try{if(typeof base.setItem==='function')base.setItem(k,v)}catch(e){}try{pgBridge.storage.set([k],[v])}catch(e){}},removeItem:k=>{cache.delete(k);try{if(typeof base.removeItem==='function')base.removeItem(k)}catch(e){}try{pgBridge.storage.set([k],[null])}catch(e){}}}})();
     let platformAudioMuted=false;
+    window.__pgBridgeInit=(async()=>{if(!pgBridge||typeof pgBridge.initialize!=='function')return;try{await pgBridge.initialize();try{pgBridge.platform.sendMessage('game_ready')}catch(e){}try{pgBridge.storage.get(PG_KEYS).then(vals=>{vals&&vals.forEach((v,i)=>{if(v!=null)try{gameStorage.setItem(PG_KEYS[i],v)}catch(e){}})}).catch(()=>{})}catch(e){}try{if(pgBridge.platform.isAudioEnabled===false){platformAudioMuted=true}}catch(e){}try{pgBridge.platform.on(pgBridge.EVENT_NAME.PAUSE_STATE_CHANGED,p=>{platformPaused=!!p;syncGameplay()})}catch(e){}try{pgBridge.platform.on(pgBridge.EVENT_NAME.AUDIO_STATE_CHANGED,enabled=>{platformAudioMuted=!enabled;syncMusic()})}catch(e){}}catch(e){}})();
     try{gamePix?.loading(10)}catch(e){}
     const WIDTH=420,HEIGHT=640,GROUND_Y=574,PLANE_X=118,BASE_PIPE_WIDTH=72,BASE_PIPE_GAP=164;
     const I18N={
